@@ -2,20 +2,17 @@
 
 ## Supported Versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
-
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+Este proyecto no publica versiones numeradas. Solo se da soporte de seguridad a la rama `main`.
 
 ## Reporting a Vulnerability
 
-Use this section to tell people how to report a vulnerability.
+Si encuentras un problema de seguridad, **no lo publiques en un issue**. Repórtalo de forma privada usando
+*Private vulnerability reporting* de GitHub (pestaña Security → Report a vulnerability).
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Intentaré acusar recibo en un plazo de 7 días. Es un proyecto personal, así que no hay garantías de tiempo de
+corrección, pero revisaré cada reporte y te informaré si lo acepto o lo descarto, con los motivos.
+
+## Alcance
+
+Este repositorio no contiene archivos ROM (`.nds`) ni `filedata.bin`. Los reportes sobre scripts que lean o
+escriban archivos locales, o que envíen texto a servicios externos, son bienvenidos.
