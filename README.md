@@ -106,6 +106,18 @@ python 2_traducir.py --limite 2000 --hilos 4 --pausa 0.5
 python 2_traducir.py --simulado
 ```
 
+### Paso 2b (opcional): Compactar lo que no cabe
+Si después del Paso 2 quedan frases marcadas como `no_cabe`, `4_compactar.py` las acorta automáticamente quitando palabras de poco peso, de menos a más daño.
+
+```bash
+python 4_compactar.py              # nivel 2 (recomendado)
+python 4_compactar.py --nivel 1    # solo ortografía (don't -> dont, going to -> gonna...)
+python 4_compactar.py --nivel 3    # + estilo telegráfico
+python 4_compactar.py --nivel 4    # + recorta frases largas (puede dejarlas incompletas)
+```
+
+Para casos difíciles, `lote.py sacar N` genera `lote.txt` con las N frases más cercanas a caber para revisarlas a mano, y `lote.py meter` reinyecta las versiones corregidas (`lote_es.json`) como `en_manual`.
+
 ### Paso 3: Inyección y verificación
 Reescribe las traducciones en el archivo binario comprobando punteros y la integridad de los datos.
 
@@ -144,11 +156,22 @@ Si una frase requiere un ajuste fino o excede el espacio disponible (marcada com
 ```
 Trad_NDS_T/
 ├── 1_volcar.py          # Script de extracción de diálogos binarios a JSON
-├── 2_traducir.py        # Script de traducción remota y formateo dinámico
+├── 2_traducir.py       # Script de traducción remota y formateo dinámico
 ├── 3_inyectar.py        # Script de inyección en el binario y verificación
+├── 4_compactar.py       # (Opcional) Acorta automáticamente las frases que no caben
+├── juego_lib.py         # Librería común: lectura del guion, codificación y ancho de texto
+├── compactar_lib.py     # Ajuste de envoltura de líneas usado por 4_compactar.py y lote.py
+├── lote.py              # Rescate manual por lotes: exporta frases pendientes y reinyecta las corregidas
 ├── kanji_codigos.json   # Tabla de mapeo Hex/Kanji (Archivo de ejemplo)
 ├── config.json          # Configuración de parámetros y rutas
 ├── requirements.txt     # Dependencias de Python necesarias
 ├── .gitignore           # Exclusión de archivos binarios y temporales
 └── README.md            # Documentación general del proyecto
 ```
+
+---
+
+## 🙌 Créditos
+
+Parte de este pipeline (los scripts de compactación `4_compactar.py`, `compactar_lib.py`, la librería `juego_lib.py`, el rescate por lotes `lote.py` y mejoras en `2_traducir.py`) fue desarrollada con la ayuda de **Claude** (Anthropic).
+
