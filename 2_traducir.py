@@ -10,9 +10,10 @@ Uso:
 Se puede cortar con Ctrl+C: guarda el progreso y la proxima vez continua.
 Para corregir a mano una frase: abre guion_traducido.json, busca el texto y escribe tu version
 en "en_manual" (una cadena por pagina, con \\n entre lineas). Tiene prioridad sobre la automatica."""
-import json, re, sys, os, time, argparse, urllib.parse, urllib.request, threading
+import json, re, sys, os, shutil, time, argparse, urllib.parse, urllib.request, threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from juego_lib import limpiar_en, bytes_en, pulir_en, anc
+from compactar_lib import envolver   # una sola copia (antes estaba repetida aqui)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--limite", type=int, default=50)
@@ -69,19 +70,6 @@ def mt(texto, id_):
     return None
 
 # --- ajuste de ancho / bytes ---
-def envolver(t, primera):
-    pal, lin, act = t.split(), [], ""
-    for p in pal:
-        lim = primera if not lin else 20
-        if anc(p) > 20: return None
-        if not act: act = p
-        elif anc(act) + 1 + anc(p) <= lim: act += " " + p
-        else: lin.append(act); act = p
-    if act: lin.append(act)
-    if not lin: return None
-    if anc(lin[0]) > primera or len(lin) > 3: return None
-    return "\n".join(lin)
-
 REDUCCIONES = [   # de menos a mas destructivo
     (r"\b(do not)\b", "don't"), (r"\b(I am)\b", "I'm"), (r"\b(you are)\b", "you're"), (r"\b(it is)\b", "it's"),
     (r"\b(that is)\b", "that's"), (r"\b(cannot|can not)\b", "can't"), (r"\b(I will)\b", "I'll"), (r"\b(I have)\b", "I've"),
@@ -97,12 +85,13 @@ def ajustar(t, presupuesto, primera):
         if env and len(bytes_en(env)) <= presupuesto: return env, True
     return (envolver(t, primera) or t), False
 
-NOM = ["Zara", "Kovi", "Meli", "Tavi", "Nori"]
+NOM = ["Zara", "Kovi", "Meli", "Tavi", "Nori", "Luma", "Dexo", "Pira"]   # nombres falsos para {19:xxxx}
 def traducir_entrada(e):
     paginas, ok, largo = [], True, 0
     for i, (jp, pres) in enumerate(zip(e["jp"], e["presupuesto"])):
         src = jp.replace("\n", "").replace("…", "...").replace("～", "~")
         ph = list(dict.fromkeys(re.findall(r"\{19:[0-9A-F]{4}\}", src)))   # nombre del jugador: se cambia por un nombre falso y se restituye
+        if len(ph) > len(NOM): return None                                  # mas nombres distintos que nombres falsos: no se traduce (se cuenta como fallo)
         cuenta = [src.count(x) for x in ph]
         for k, x in enumerate(ph): src = src.replace(x, NOM[k])
         r = mt(src, e["id"])
@@ -119,30 +108,35 @@ trabajo = pend[: a.limite]
 print(f"Textos traducibles sin traducir: {len(pend)}. En esta tanda: {len(trabajo)}"
       f"{' (SIMULADO)' if a.simulado else ''}. Ctrl+C para parar y guardar.")
 
+_resp = []
 def guardar():
-    json.dump(nuevo, open(SAL + ".tmp", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if not _resp and os.path.exists(SAL): shutil.copy(SAL, SAL + ".bak"); _resp.append(1)   # copia del trabajo previo, una vez por ejecucion
+    with open(SAL + ".tmp", "w", encoding="utf-8") as f: json.dump(nuevo, f, ensure_ascii=False, indent=1)
     os.replace(SAL + ".tmp", SAL)
 
-hechos = 0
+hechos = fallos = 0
+ex = ThreadPoolExecutor(max_workers=max(1, a.hilos))
 try:
-    with ThreadPoolExecutor(max_workers=max(1, a.hilos)) as ex:
-        futs = {}
-        for e in trabajo:
-            futs[ex.submit(lambda x=e: (time.sleep(a.pausa), traducir_entrada(x))[1])] = e
-        for f in as_completed(futs):
-            e = futs[f]; r = f.result()
-            if r is None: continue
-            e["en"], ok, largo = r
-            e["estado"] = "ok" if ok else "no_cabe"
-            e["en_largo"] = None if ok else largo
-            hechos += 1
-            if hechos % 1000 == 0: guardar(); print(f"  {hechos}/{len(trabajo)}")
+    futs = {ex.submit(lambda x=e: (time.sleep(a.pausa), traducir_entrada(x))[1]): e for e in trabajo}
+    for f in as_completed(futs):
+        e = futs[f]
+        try: r = f.result()
+        except Exception as err: r = None; print("  error en id", e["id"], err)
+        if r is None: fallos += 1; continue
+        e["en"], ok, largo = r
+        e["estado"] = "ok" if ok else "no_cabe"
+        e["en_largo"] = None if ok else largo
+        hechos += 1
+        if hechos % 100 == 0: guardar(); print(f"  {hechos}/{len(trabajo)}")
 except KeyboardInterrupt:
-    print("Interrumpido: guardando...")
-for e in nuevo:                                  # lo escrito a mano cuenta como manual
-    if e["en_manual"]: e["estado"] = "manual"
-    elif e["en_curado"]: e["estado"] = "curado"
-guardar()
+    print("Interrumpido: cancelando lo pendiente y guardando...")
+finally:
+    ex.shutdown(wait=False, cancel_futures=True)   # Ctrl+C corta de verdad
+    for e in nuevo:                                # lo escrito a mano cuenta como manual
+        if e["en_manual"]: e["estado"] = "manual"
+        elif e["en_curado"]: e["estado"] = "curado"
+    guardar()
+if fallos: print(f"AVISO: {fallos} textos sin traducir (internet, limite de uso o demasiados nombres). Siguen 'pendiente': vuelve a ejecutar.")
 import collections
 c = collections.Counter(e["estado"] for e in nuevo)
 print("\nRESULTADO:", dict(c))

@@ -50,7 +50,7 @@ Muchos videojuegos de consolas portátiles no utilizan codificaciones de texto e
 3. **Mapeo correlativo por IA:** Se correlacionaron los valores hexadecimales leídos en el binario por el motor gráfico con los caracteres japoneses correspondientes, generando una tabla de equivalencias JSON.
 
 ### 💡 Importante para otros desarrolladores / ROMs
-* El archivo **`kanji_codigos.json`** incluido sirve como **ejemplo funcional** enfocado en el juego y revisión analizada durante el desarrollo.
+* El archivo **`kanji_codigos.json`** incluido es solo una **muestra recortada del formato** (30 entradas); no alcanza para decodificar un juego completo.
 * Si estás trabajando en una versión, revisión o juego diferente, **deberás crear tu propio archivo `kanji_codigos.json`** utilizando la misma estructura clave-valor:
 
 ```json
@@ -127,6 +127,15 @@ python 3_inyectar.py
 * **Entrada:** `filedata.bin`, `guion_traducido.json`
 * **Salida:** `filedata_traducido.bin` y `informe_traduccion.txt` (registro de desbordamientos).
 
+### Paso 3b: Verificar antes de probar
+```bash
+python verificar.py
+```
+Comprueba que el binario traducido tiene los mismos mensajes y presupuestos que el original, que no cambió nada fuera del guion y que el inglés no trae restos como `<0E84>` o `{0A}` ni caracteres no permitidos. **No sustituye ver el juego en un emulador.**
+
+### Antes de empezar con otro juego
+Lee [`LECCIONES.md`](LECCIONES.md): qué medir primero (ancho real de línea), qué probar (saltos de línea contra relleno con espacios) y qué revisar en pantalla.
+
 ---
 
 ## ✏️ Corrección y Traducción Manual
@@ -158,6 +167,8 @@ Trad_NDS_T/
 ├── 1_volcar.py          # Script de extracción de diálogos binarios a JSON
 ├── 2_traducir.py       # Script de traducción remota y formateo dinámico
 ├── 3_inyectar.py        # Script de inyección en el binario y verificación
+├── verificar.py         # Revisa el binario traducido y el inglés antes de probar
+├── LECCIONES.md         # Qué comprobar al empezar un juego nuevo
 ├── 4_compactar.py       # (Opcional) Acorta automáticamente las frases que no caben
 ├── juego_lib.py         # Librería común: lectura del guion, codificación y ancho de texto
 ├── compactar_lib.py     # Ajuste de envoltura de líneas usado por 4_compactar.py y lote.py
